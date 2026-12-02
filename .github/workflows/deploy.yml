@@ -1,0 +1,54 @@
+# Builds the game, publishes it to GitHub Pages, and creates the Teams app
+# package (teams-app.zip) pointed at this site's address.
+name: Build and deploy Debate Night
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - id: pages
+        uses: actions/configure-pages@v5
+      - name: Install
+        run: npm ci --no-audit --no-fund
+      - name: Build site
+        run: npm run build
+      - name: Build Teams app package
+        run: |
+          node scripts/package-teams-app.mjs "${{ steps.pages.outputs.base_url }}"
+          cd dist/teams-app && zip -j ../teams-app.zip manifest.json color.png outline.png
+          cd .. && rm -rf teams-app
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: teams-app
+          path: dist/teams-app.zip
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

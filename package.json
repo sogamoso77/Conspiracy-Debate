@@ -1,0 +1,20 @@
+{
+  "name": "debate-night-teams",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "package:teams": "node scripts/package-teams-app.mjs"
+  },
+  "dependencies": {
+    "@fluidframework/azure-client": "^1.0.0",
+    "@microsoft/live-share": "1.4.2",
+    "@microsoft/teams-js": "^2.23.0",
+    "fluid-framework": "^1.2.3"
+  },
+  "devDependencies": {
+    "vite": "^5.4.0"
+  }
+}

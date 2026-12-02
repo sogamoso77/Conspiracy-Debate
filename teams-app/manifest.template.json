@@ -1,0 +1,43 @@
+{
+  "$schema": "https://developer.microsoft.com/en-us/json-schemas/teams/v1.17/MicrosoftTeams.schema.json",
+  "manifestVersion": "1.17",
+  "version": "1.0.0",
+  "id": "93bcd712-70a6-4518-9e98-f16a884ba27c",
+  "developer": {
+    "name": "JourneyTeam",
+    "websiteUrl": "{{BASE_URL}}/index.html",
+    "privacyUrl": "{{BASE_URL}}/privacy.html",
+    "termsOfUseUrl": "{{BASE_URL}}/terms.html"
+  },
+  "name": {
+    "short": "Debate Night",
+    "full": "Debate Night: Top Ten Conspiracy Theories"
+  },
+  "description": {
+    "short": "A live debate game for Teams meetings: vote on ten conspiracy theories.",
+    "full": "Debate Night turns a Teams meeting into a game. The meeting organizer runs ten case files, from the Illuminati to the planned-pandemic claim. Everyone else picks a nickname and avatar, votes believe it, doubt it or not sure before and after each debate, and sees how the room voted at the end."
+  },
+  "icons": {
+    "color": "color.png",
+    "outline": "outline.png"
+  },
+  "accentColor": "#0D141C",
+  "configurableTabs": [
+    {
+      "configurationUrl": "{{BASE_URL}}/config.html?inTeams=1",
+      "canUpdateConfiguration": true,
+      "scopes": ["groupchat"],
+      "context": ["meetingSidePanel", "meetingStage", "meetingChatTab"]
+    }
+  ],
+  "permissions": ["identity"],
+  "validDomains": ["{{DOMAIN}}"],
+  "authorization": {
+    "permissions": {
+      "resourceSpecific": [
+        { "name": "LiveShareSession.ReadWrite.Chat", "type": "Delegated" },
+        { "name": "MeetingStage.Write.Chat", "type": "Delegated" }
+      ]
+    }
+  }
+}
