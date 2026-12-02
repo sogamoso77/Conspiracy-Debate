@@ -81,6 +81,16 @@ export const music = {
     if (!ensureCtx()) return;
     ctx.resume().then(() => { if (wantPlay) start(); }).catch(() => {});
   },
+  // A short clock tick for the debate countdown (higher and louder in the last 3 seconds). Respects the mute choice.
+  tick(sec) {
+    if (muted || !ctx || ctx.state !== "running") return;
+    const t = ctx.currentTime, hot = sec <= 3;
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = "square"; o.frequency.setValueAtTime(hot ? 1500 : 1000, t); o.frequency.exponentialRampToValueAtTime(hot ? 900 : 600, t + 0.05);
+    g.gain.setValueAtTime(hot ? 0.22 : 0.14, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.07);
+    const f = ctx.createBiquadFilter(); f.type = "bandpass"; f.frequency.value = 1800; f.Q.value = 0.8;
+    o.connect(f); f.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t + 0.1);
+  },
   toggle() {
     muted = !muted;
     try { localStorage.setItem(KEY, muted ? "1" : "0"); } catch (e) {}

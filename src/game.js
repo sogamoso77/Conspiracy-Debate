@@ -16,7 +16,7 @@ CASES.forEach((c, i) => {
 SL.push({ k: "close", t: "Case closed?" });
 const voteKey = (s) => (s.k === "claim" ? s.c + "a" : s.k === "deb" ? s.c + "b" : null);
 const claimIdx = (i) => 4 + i * 3;
-export const newGameState = () => ({ gameId: "g" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), status: "lobby", slide: 0, maxSlide: 0, tally: false, ended: null, timers: {}, claimSecs: 15 });
+export const newGameState = () => ({ gameId: "g" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), status: "lobby", slide: 0, maxSlide: 0, tally: false, ended: null, timers: {}, claimSecs: 15, debateSecs: 180 });
 
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
 const $ = (id) => document.getElementById(id);
@@ -62,7 +62,8 @@ export function startGame(store, env = {}) {
   // Round 1 (claim slides): voting is open while the lock-in countdown runs, then locks. claimSecs is a global host setting (0 = no timer).
   const secsLabel = (s) => (s ? (s < 60 ? s + " seconds" : (s / 60 === 1 ? "1 minute" : s / 60 + " minutes")) : "No timer");
   const claimSecs = () => (game && game.claimSecs != null ? +game.claimSecs : 15);
-  const canVoteAt = (i) => (SL[i].k === "deb" ? debState(i).phase === "done" : SL[i].k === "claim" ? debState(i).phase !== "done" : true);
+  const debateSecs = () => (game && game.debateSecs != null ? +game.debateSecs : 180);
+  const canVoteAt = (i) => (SL[i].k === "deb" ? debState(i).phase === "done" || (debState(i).phase === "none" && debateSecs() === 0) : SL[i].k === "claim" ? debState(i).phase !== "done" : true);
   const claimBlock = (i) => {
     const ds = debState(i);
     if (ds.phase === "running") return `<div class="debtimer"><span class="debclock" data-clock>${fmtClock(ds.left)}</span><span>Lock in your first guess before time runs out.</span></div>`;
@@ -73,16 +74,16 @@ export function startGame(store, env = {}) {
     const ds = debState(i), secs = claimSecs();
     return `<div class="console" style="margin-top:12px"><span class="note">Round 1 lock-in timer: ${secs > 0 ? secsLabel(secs) : "no timer"}</span>${secs > 0 || ds.phase !== "none" ? `<button id="claimStart">${ds.phase === "none" ? "Start timer" : "Restart timer"}</button>` : ""}${ds.phase === "running" ? `<span class="debclock sm" data-clock>${fmtClock(ds.left)}</span><button id="claimLock">Lock votes now</button>` : ds.phase === "done" ? `<span class="note">Votes locked</span>` : ""}</div>`;
   };
-  const claimSetting = () => `<div class="console" style="margin-top:12px"><label class="f" for="claimSecs" style="margin:0">Round 1 lock-in timer (all case files)</label><select id="claimSecs">${[0, 15, 30, 60].map((s) => `<option value="${s}" ${claimSecs() === s ? "selected" : ""}>${secsLabel(s)}</option>`).join("")}</select></div>`;
+  const claimSetting = () => `<div class="console" style="margin-top:12px"><label class="f" for="claimSecs" style="margin:0">Round 1 lock-in timer</label><select id="claimSecs">${[0, 15, 30, 60].map((s) => `<option value="${s}" ${claimSecs() === s ? "selected" : ""}>${secsLabel(s)}</option>`).join("")}</select><label class="f" for="debateSecs" style="margin:0 0 0 8px">Debate timer</label><select id="debateSecs">${[0, 60, 120, 180, 300, 600].map((s) => `<option value="${s}" ${debateSecs() === s ? "selected" : ""}>${secsLabel(s)}</option>`).join("")}</select><span class="note">Applies to every case file.</span></div>`;
   const debBlock = (i, showT, key) => {
     const ds = debState(i);
     if (ds.phase === "running") return `<div class="debtimer"><span class="debclock" data-clock>${fmtClock(ds.left)}</span><span>Debate time left. Voting opens when it hits zero.</span></div>${showT ? liveTally(key) : ""}`;
-    if (ds.phase === "none") return `<p class="debwait">Debate first. The host starts the timer, and voting opens when it ends.</p>${showT ? liveTally(key) : ""}`;
+    if (ds.phase === "none" && debateSecs() > 0) return `<p class="debwait">Debate first. Voting opens when the timer ends.</p>${showT ? liveTally(key) : ""}`;
     return showT ? liveTally(key) : `<p class="revote">Time’s up! Re-vote now: believe it, doubt it or not sure. Who switched sides?</p>`;
   };
   const debControls = (i) => {
-    const ds = debState(i);
-    return `<div class="console" style="margin-top:12px"><label class="f" for="debMins" style="margin:0">Debate time (minutes)</label><input type="number" id="debMins" min="1" max="60" step="1" value="${debMins}" style="width:84px"><button class="pri" id="debStart">${ds.phase === "none" ? "Start timer" : "Restart timer"}</button>${ds.phase === "running" ? `<span class="debclock sm" data-clock>${fmtClock(ds.left)}</span>` : ""}<button id="debOpen" ${ds.phase === "done" ? "disabled" : ""}>${ds.phase === "done" ? "Voting is open" : "Skip timer · open voting"}</button></div>`;
+    const ds = debState(i), secs = debateSecs();
+    return `<div class="console" style="margin-top:12px"><span class="note">Debate timer: ${secs > 0 ? secsLabel(secs) : "no timer"}</span>${secs > 0 || ds.phase !== "none" ? `<button id="debStart">${ds.phase === "none" ? "Start timer" : "Restart timer"}</button>` : ""}${ds.phase === "running" ? `<span class="debclock sm" data-clock>${fmtClock(ds.left)}</span>` : ""}${ds.phase === "running" || (ds.phase === "none" && secs > 0) ? `<button id="debOpen">Skip timer · open voting</button>` : ds.phase === "done" ? `<span class="note">Voting is open</span>` : ""}</div>`;
   };
 
   /* ---------- writes ---------- */
@@ -103,6 +104,8 @@ export function startGame(store, env = {}) {
     const patch = { slide: i, maxSlide: Math.max(game.maxSlide || 0, i), tally: false, status: "live" };
     const secs = claimSecs();
     if (SL[i].k === "claim" && secs > 0 && !(game.timers && game.timers[i])) patch.timers = { ...(game.timers || {}), [i]: { endsAt: Date.now() + secs * 1000, dur: secs * 1000 } };
+    const dsecs = debateSecs();
+    if (SL[i].k === "deb" && dsecs > 0 && !(game.timers && game.timers[i])) patch.timers = { ...(game.timers || {}), [i]: { endsAt: Date.now() + dsecs * 1000, dur: dsecs * 1000 } };
     setGame(patch);
   };
 
@@ -306,7 +309,7 @@ export function startGame(store, env = {}) {
       case "musicBtn": { const m = music.toggle(); t.textContent = m ? "🔇 Music off" : "🔊 Music on"; break; }
       case "prevBtn": go((game.slide || 0) - 1); break;
       case "nextBtn": go((game.slide || 0) + 1); break;
-      case "debStart": { const i = game.slide || 0; const m = Math.max(1, Math.min(60, Math.round(+debMins) || 3)); debMins = m; setGame({ timers: { ...(game.timers || {}), [i]: { endsAt: Date.now() + m * 60000, dur: m * 60000 } } }); break; }
+      case "debStart": { const i = game.slide || 0; const secs = debateSecs() || 180; setGame({ timers: { ...(game.timers || {}), [i]: { endsAt: Date.now() + secs * 1000, dur: secs * 1000 } } }); break; }
       case "claimStart": { const i = game.slide || 0; const secs = claimSecs() || 15; setGame({ timers: { ...(game.timers || {}), [i]: { endsAt: Date.now() + secs * 1000, dur: secs * 1000 } } }); break; }
       case "claimLock": { const i = game.slide || 0; setGame({ timers: { ...(game.timers || {}), [i]: { endsAt: Date.now() } } }); break; }
       case "debOpen": { const i = game.slide || 0; setGame({ timers: { ...(game.timers || {}), [i]: { open: true } } }); break; }
@@ -323,9 +326,9 @@ export function startGame(store, env = {}) {
   document.addEventListener("change", (e) => {
     if (e.target.id === "jump" && isAdmin) go(+e.target.value);
     if (e.target.id === "claimSecs" && isAdmin) setGame({ claimSecs: +e.target.value });
+    if (e.target.id === "debateSecs" && isAdmin) setGame({ debateSecs: +e.target.value });
   });
   document.addEventListener("input", (e) => {
-    if (e.target.id === "debMins") { debMins = e.target.value; return; }
     if (e.target.id === "nick") { draft.nick = e.target.value; $("pvName").textContent = draft.nick.trim() || "Your nickname"; $("nickErr").textContent = ""; }
   });
   document.addEventListener("submit", (e) => {
@@ -360,7 +363,7 @@ export function startGame(store, env = {}) {
     render();
   });
   // Debate countdown: tick the clocks, and re-render when the timer starts, ends or is reset.
-  let lastTick = "";
+  let lastTick = "", lastSec = -1;
   setInterval(() => {
     if (view !== "live" || !game) { lastTick = ""; return; }
     const i = game.slide || 0;
@@ -370,11 +373,16 @@ export function startGame(store, env = {}) {
     if (sig !== lastTick) {
       // Round 1 ran out while the host was watching: move everyone on to the evidence slide.
       const wasRunning = lastTick === [game.gameId, i, "running", t && t.endsAt].join("|");
-      lastTick = sig; render();
+      lastTick = sig; lastSec = -1; render();
       if (wasRunning && ds.phase === "done" && SL[i].k === "claim" && isAdmin && game.status === "live" && (game.slide || 0) === i) { toast("Time’s up. Moving to the evidence."); go(i + 1); }
       return;
     }
-    if (ds.phase === "running") document.querySelectorAll("[data-clock]").forEach((el) => { el.textContent = fmtClock(ds.left); });
+    if (ds.phase === "running") {
+      document.querySelectorAll("[data-clock]").forEach((el) => { el.textContent = fmtClock(ds.left); });
+      // Debate countdown: tick out loud for the last 10 seconds.
+      const sec = Math.ceil(ds.left / 1000);
+      if (SL[i].k === "deb" && sec <= 10 && sec !== lastSec) { lastSec = sec; music.tick(sec); }
+    }
   }, 250);
   app.innerHTML = "";
   render();
