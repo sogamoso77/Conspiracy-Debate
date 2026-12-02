@@ -59,7 +59,7 @@ export function startGame(store, env = {}) {
   };
   const fmtClock = (ms) => { const s = Math.ceil(ms / 1000); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
   // Round 1 (claim slides): voting is open while the lock-in countdown runs, then locks. claimSecs is a global host setting (0 = no timer).
-  const secsLabel = (s) => (s ? (s < 60 ? s + " seconds" : s / 60 + " minutes") : "No timer");
+  const secsLabel = (s) => (s ? (s < 60 ? s + " seconds" : (s / 60 === 1 ? "1 minute" : s / 60 + " minutes")) : "No timer");
   const claimSecs = () => (game && game.claimSecs != null ? +game.claimSecs : 15);
   const canVoteAt = (i) => (SL[i].k === "deb" ? debState(i).phase === "done" : SL[i].k === "claim" ? debState(i).phase !== "done" : true);
   const claimBlock = (i) => {
