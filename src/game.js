@@ -1,4 +1,4 @@
-// Debate Night game UI. Works with any "store" that provides:
+// True Conspiracy game UI. Works with any "store" that provides:
 //   me.id, isAdmin(), game(), players(), votes(), onChange(fn),
 //   setGame(obj), setPlayer(id, doc), deletePlayer(id), setVote(id, doc)
 import { DECK } from "./deck.js";
@@ -69,14 +69,14 @@ export function startGame(store, env = {}) {
   function slideHTML(i) {
     const s = SL[i], c = CASES[s.c], showT = game.tally;
     switch (s.k) {
-      case "cover": return `<div class="half" style="background-image:url(img/cover.jpg)"></div><div class="lefty"><div class="eyebrow">Case files · A debate night</div><h1 class="serif">Top Ten<br>Conspiracy<br>Theories</h1><p class="claim">Hear the claim. Weigh the evidence. Argue it out.</p><p class="eyebrow" style="letter-spacing:.04em;text-transform:none">10 theories · 3 rounds each · 1 final vote</p></div>`;
+      case "cover": return `<div class="half" style="background-image:url(img/cover.jpg)"></div><div class="lefty"><div class="eyebrow">Case files · True Conspiracy</div><h1 class="serif">Top Ten<br>Conspiracy<br>Theories</h1><p class="claim">Hear the claim. Weigh the evidence. Argue it out.</p><p class="eyebrow" style="letter-spacing:.04em;text-transform:none">10 theories · 3 rounds each · 1 final vote</p></div>`;
       case "how": return `<div class="eyebrow">Before we open the files</div><h2 class="serif">How tonight works</h2><div class="steps">
         <div><b>01 The claim</b>We read the theory out loud, with a straight face.</div>
         <div><b>02 Your take</b>Gut-check vote before any evidence: believe it, doubt it or not sure.</div>
         <div><b>03 The evidence</b>What believers point to, and what the record actually shows.</div>
         <div><b>04 The debate</b>Argue it out, re-vote, then open the next case file.</div></div>
         <div><div class="eyebrow" style="color:var(--teal)">House rules</div><div class="rules" style="margin-top:1cqw"><span>Play the idea, not the person.</span><span>Bring receipts: name your source.</span><span>Changing your mind is a win, not a loss.</span></div></div>
-        <p class="muted">Vote from the Debate Night panel. Your vote can change until the host moves on.</p>`;
+        <p class="muted">Vote from the True Conspiracy panel. Your vote can change until the host moves on.</p>`;
       case "files": return `<div class="eyebrow">The case files</div><h2 class="serif">Ten theories, 250 years</h2><p class="muted">In the order each theory was born: from a Bavarian secret society to a pandemic.</p>
         <div class="timeline">${CASES.map((c, k) => `<button data-jump="${claimIdx(k)}" class="${isAdmin ? "go" : ""}" ${isAdmin ? "" : "tabindex=-1"}><small>${esc(c.n)} · ${esc(c.year)}</small><span>${esc(c.title)}</span></button>`).join("")}</div>
         <p class="muted">Each file gets three rounds: the claim and your vote, the evidence, then the debate.</p>`;
@@ -128,7 +128,7 @@ export function startGame(store, env = {}) {
     const r = roster(), v = voters();
     app.innerHTML = `<div class="live"><div><div class="stage" id="stage"><div class="sl"><div class="half" style="background-image:url(img/cover.jpg)"></div><div class="lefty"><div class="eyebrow">Lobby · ${v.length} ${v.length === 1 ? "player" : "players"} at the table</div><h1 class="serif">Top Ten Conspiracy Theories</h1><p class="claim">${isAdmin ? "When everyone has joined, open the case files." : "You’re in. The host will open the case files shortly."}</p></div></div></div>
     <div class="nowcard"><div class="eyebrow">Lobby</div><h2 class="serif">${v.length} ${v.length === 1 ? "player" : "players"} at the table</h2></div>
-    <div class="dock card">${isAdmin ? `<div class="console"><button class="pri" id="startBtn">Open the case files</button><span class="spacer"></span><span class="note">Everyone in the meeting can open Debate Night from the meeting’s apps.</span></div>${stageHint()}` : `<p class="muted" style="margin:0">Waiting for the host to start…</p>`}</div></div>
+    <div class="dock card">${isAdmin ? `<div class="console"><button class="pri" id="startBtn">Open the case files</button><span class="spacer"></span><span class="note">Everyone in the meeting can open True Conspiracy from the meeting’s apps.</span></div>${stageHint()}` : `<p class="muted" style="margin:0">Waiting for the host to start…</p>`}</div></div>
     <aside class="card"><div class="dockhead"><b>At the table</b><span class="muted">${r.length}</span></div><div class="roster" id="roster"></div></aside></div>`;
     renderRoster();
   }

@@ -24,7 +24,7 @@ function fail(title, detail) {
       const store = createDemoStore();
       startGame(store, {
         frame: store.frame,
-        banner: `<b>Preview mode.</b> This only syncs between tabs in this browser. Add <code>?host=1</code> to the address in one tab to be the host. In Teams, open Debate Night from the meeting instead.`,
+        banner: `<b>Preview mode.</b> This only syncs between tabs in this browser. Add <code>?host=1</code> to the address in one tab to be the host. In Teams, open True Conspiracy from the meeting instead.`,
       });
     }
   } catch (e) {
@@ -32,8 +32,8 @@ function fail(title, detail) {
     fail(
       "Couldn’t join the meeting’s game",
       e && e.message === "timeout"
-        ? "Live Share didn’t answer. Close the Debate Night panel and open it again. Live Share works in Teams on Windows, Mac and the web."
-        : "Close the Debate Night panel and open it again. If it keeps happening, ask the organizer to check the app setup. (" + (e && e.message ? e.message : e) + ")"
+        ? "Live Share didn’t answer. Close the True Conspiracy panel and open it again. Live Share works in Teams on Windows, Mac and the web."
+        : "Close the True Conspiracy panel and open it again. If it keeps happening, ask the organizer to check the app setup. (" + (e && e.message ? e.message : e) + ")"
     );
   }
 })();

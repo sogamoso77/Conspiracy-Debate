@@ -1,6 +1,6 @@
 # Builds the game, publishes it to GitHub Pages, and creates the Teams app
 # package (teams-app.zip) pointed at this site's address.
-name: Build and deploy Debate Night
+name: Build and deploy True Conspiracy
 
 on:
   push:

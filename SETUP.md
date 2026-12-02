@@ -1,6 +1,6 @@
-# Debate Night: Case Files (Teams meeting app)
+# True Conspiracy: Case Files (Teams meeting app)
 
-A live debate game for Microsoft Teams meetings, built from *Top Ten Conspiracy Theories – Debate Night.pptx*.
+A live debate game for Microsoft Teams meetings, built from *Top Ten Conspiracy Theories – True Conspiracy.pptx*.
 
 - The **meeting organizer** is the host. The host runs all 35 slides, can show the live tally, reads the speaker notes, and ends the game.
 - **Everyone else** picks a nickname and avatar and votes *Believe it / Doubt it / Not sure* twice per theory: on the claim slide, then again after the debate.
@@ -12,7 +12,7 @@ A live debate game for Microsoft Teams meetings, built from *Top Ten Conspiracy 
 |---|---|---|
 | GitHub Pages | Hosts the game's web files | Free |
 | Teams Live Share | Syncs slides, players and votes between everyone in the meeting | Free, included with Teams |
-| Teams app package (`teams-app.zip`) | Adds Debate Night to meetings | — |
+| Teams app package (`teams-app.zip`) | Adds True Conspiracy to meetings | — |
 
 There's no server or database. Live Share keeps a meeting's game data for up to 24 hours (usually less than 6), then deletes it. **Screenshot the results** if you want to keep them.
 
@@ -22,7 +22,7 @@ There's no server or database. Live Share keeps a meeting's game data for up to 
 2. Upload every file in this folder to the repository's `main` branch, including the hidden `.github` folder.
    - Web upload: **Add file → Upload files**, then drag the folder contents in. If the `.github` folder doesn't come through, create `.github/workflows/deploy.yml` with **Add file → Create new file** and paste in its contents.
 3. Go to **Settings → Pages**. Under **Build and deployment → Source**, choose **GitHub Actions**.
-4. Go to **Actions**, open **Build and deploy Debate Night**, and select **Run workflow**. Wait for the green check, about 2 minutes.
+4. Go to **Actions**, open **Build and deploy True Conspiracy**, and select **Run workflow**. Wait for the green check, about 2 minutes.
    - If the first run fails at "Configure Pages" because Pages wasn't turned on yet, run it again after step 3.
 
 The game is now live at `https://<your-account>.github.io/<repo>/`.
@@ -49,15 +49,15 @@ Adding an app to JourneyTeam's Teams tenant is a Production change, so JT IT (Na
 - **Option A:** in Teams, go to **Apps → Manage your apps → Upload an app → Submit an app to your org** and choose `teams-app.zip`. IT approves it in the Teams admin center.
 - **Option B:** send IT the zip. They upload it in **Teams admin center → Teams apps → Manage apps → Upload new app**.
 
-Ask IT to make sure the app is allowed for the people coming to Debate Night, through the app permission or app-centric management policies.
+Ask IT to make sure the app is allowed for the people coming to True Conspiracy, through the app permission or app-centric management policies.
 
-## 5. Run Debate Night
+## 5. Run True Conspiracy
 
-1. **Add the app to the meeting.** Open the meeting in Teams. Before or during it, select **Apps (+)**, find **Debate Night**, and select **Save**.
-2. **Open the app.** In the meeting, select the **Debate Night** icon in the meeting toolbar to open the side panel.
+1. **Add the app to the meeting.** Open the meeting in Teams. Before or during it, select **Apps (+)**, find **True Conspiracy**, and select **Save**.
+2. **Open the app.** In the meeting, select the **True Conspiracy** icon in the meeting toolbar to open the side panel.
 3. **Share to stage (host).** In the side panel, select the **Share to stage** icon at the top so everyone sees the slides on the meeting stage.
 4. **Create the game and join (host).** Select **Create the game**, then pick your nickname. You don't vote.
-5. **Join (players).** Players open Debate Night from the meeting, pick a nickname and avatar, and vote in the panel or on the stage.
+5. **Join (players).** Players open True Conspiracy from the meeting, pick a nickname and avatar, and vote in the panel or on the stage.
 6. **Run the slides.** Use **Next / Prev**, the arrow keys, or the slide list. The case-files slide lets you jump straight to a theory.
 7. **Reveal the results.** Select **End game & show results** when you're done. You can end early, and **New game** clears the votes.
 
