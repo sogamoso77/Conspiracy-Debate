@@ -1,7 +1,7 @@
 {
   "$schema": "https://developer.microsoft.com/en-us/json-schemas/teams/v1.17/MicrosoftTeams.schema.json",
   "manifestVersion": "1.17",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "id": "93bcd712-70a6-4518-9e98-f16a884ba27c",
   "developer": {
     "name": "JourneyTeam",
@@ -10,12 +10,12 @@
     "termsOfUseUrl": "{{BASE_URL}}/terms.html"
   },
   "name": {
-    "short": "Debate Night",
-    "full": "Debate Night: Top Ten Conspiracy Theories"
+    "short": "True Conspiracy",
+    "full": "True Conspiracy: Top Ten Conspiracy Theories"
   },
   "description": {
     "short": "A live debate game for Teams meetings: vote on ten conspiracy theories.",
-    "full": "Debate Night turns a Teams meeting into a game. The meeting organizer runs ten case files, from the Illuminati to the planned-pandemic claim. Everyone else picks a nickname and avatar, votes believe it, doubt it or not sure before and after each debate, and sees how the room voted at the end."
+    "full": "True Conspiracy turns a Teams meeting into a game. The meeting organizer runs ten case files, from the Illuminati to the planned-pandemic claim. Everyone else picks a nickname and avatar, votes believe it, doubt it or not sure before and after each debate, and sees how the room voted at the end."
   },
   "icons": {
     "color": "color.png",

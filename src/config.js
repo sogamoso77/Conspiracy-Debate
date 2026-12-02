@@ -9,7 +9,7 @@ import { app, pages } from "@microsoft/teams-js";
         contentUrl,
         websiteUrl: new URL("./index.html", location.href).href,
         entityId: "debate-night",
-        suggestedDisplayName: "Debate Night",
+        suggestedDisplayName: "True Conspiracy",
       });
       saveEvent.notifySuccess();
     } catch (e) {
