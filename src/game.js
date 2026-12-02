@@ -15,7 +15,7 @@ CASES.forEach((c, i) => {
 SL.push({ k: "close", t: "Case closed?" });
 const voteKey = (s) => (s.k === "claim" ? s.c + "a" : s.k === "deb" ? s.c + "b" : null);
 const claimIdx = (i) => 4 + i * 3;
-export const newGameState = () => ({ gameId: "g" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), status: "lobby", slide: 0, maxSlide: 0, tally: false, ended: null });
+export const newGameState = () => ({ gameId: "g" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), status: "lobby", slide: 0, maxSlide: 0, tally: false, ended: null, timers: {} });
 
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
 const $ = (id) => document.getElementById(id);
@@ -47,6 +47,29 @@ export function startGame(store, env = {}) {
   const col = (p) => (COLORS.includes(p.color) ? p.color : COLORS[0]);
   const avatar = (p, cls = "") => `<span class="av ${cls}" style="background:${col(p)}33;box-shadow:inset 0 0 0 2px ${col(p)}">${esc(AVATARS.includes(p.avatar) ? p.avatar : "🕵️")}</span>`;
 
+  /* ---------- debate timer ---------- */
+  // timers[slideIndex] = { endsAt, dur } (host clock) or { open: true } when the host skips the timer.
+  let debMins = 3;
+  const debState = (i) => {
+    const t = game && game.timers && game.timers[i];
+    if (!t) return { phase: "none", left: 0 };
+    if (t.open) return { phase: "done", left: 0 };
+    const left = t.endsAt - Date.now();
+    return left > 0 ? { phase: "running", left } : { phase: "done", left: 0 };
+  };
+  const fmtClock = (ms) => { const s = Math.ceil(ms / 1000); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
+  const canVoteAt = (i) => SL[i].k !== "deb" || debState(i).phase === "done";
+  const debBlock = (i, showT, key) => {
+    const ds = debState(i);
+    if (ds.phase === "running") return `<div class="debtimer"><span class="debclock" data-clock>${fmtClock(ds.left)}</span><span>Debate time left. Voting opens when it hits zero.</span></div>${showT ? liveTally(key) : ""}`;
+    if (ds.phase === "none") return `<p class="debwait">Debate first. The host starts the timer, and voting opens when it ends.</p>${showT ? liveTally(key) : ""}`;
+    return showT ? liveTally(key) : `<p class="revote">Time’s up! Re-vote now: believe it, doubt it or not sure. Who switched sides?</p>`;
+  };
+  const debControls = (i) => {
+    const ds = debState(i);
+    return `<div class="console" style="margin-top:12px"><label class="f" for="debMins" style="margin:0">Debate time (minutes)</label><input type="number" id="debMins" min="1" max="60" step="1" value="${debMins}" style="width:84px"><button class="pri" id="debStart">${ds.phase === "none" ? "Start timer" : "Restart timer"}</button>${ds.phase === "running" ? `<span class="debclock sm" data-clock>${fmtClock(ds.left)}</span>` : ""}<button id="debOpen" ${ds.phase === "done" ? "disabled" : ""}>${ds.phase === "done" ? "Voting is open" : "Skip timer · open voting"}</button></div>`;
+  };
+
   /* ---------- writes ---------- */
   function setGame(patch) {
     if (!isAdmin) { toast("Only the meeting organizer can run the game."); return; }
@@ -55,6 +78,7 @@ export function startGame(store, env = {}) {
     safe(() => store.setGame(next), "Couldn’t update the game. Only the meeting organizer can run it.");
   }
   function castVote(key, choice) {
+    if (!canVoteAt(game.slide || 0)) { toast("Voting opens when the debate timer ends."); return; }
     const picks = { ...picksOf(uid), [key]: choice };
     votes = { ...votes, [uid]: { gameId: gid(), picks } }; render();
     safe(() => store.setVote(uid, { gameId: gid(), picks, at: Date.now() }));
@@ -97,7 +121,7 @@ export function startGame(store, env = {}) {
         <div class="col rec"><div class="eyebrow">Why it’s called a conspiracy theory</div><ul>${c.record.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div></div>
         <div class="stat"><b>${esc(c.stat)}</b><span>${esc(c.statText)}</span></div><p class="src">${esc(c.sources)}</p>`;
       case "deb": return `<div class="bgimg dim" style="background-image:url(img/${IMG[s.c]}.jpg)"></div><div class="qmark" aria-hidden="true">?</div><div class="eyebrow">Case file ${esc(c.n)} · Open for debate</div><h2 class="serif" style="max-width:72%">${esc(c.debateQ)}</h2>
-        ${showT ? liveTally(voteKey(s)) : `<p class="revote">Re-vote now: believe it, doubt it or not sure. Who switched sides?</p>`}
+        ${debBlock(i, showT, voteKey(s))}
         <div class="prompts">${c.prompts.map((p, k) => `<div><span>0${k + 1}</span>${esc(p)}</div>`).join("")}</div>`;
       case "close": return `<div class="half" style="background-image:url(img/close.jpg)"></div><div class="lefty"><div class="eyebrow">Case closed?</div><h1 class="serif">Final verdict</h1><p class="claim">Which theory made the strongest case?<br>Which one fell apart fastest?<br>Did anyone change their mind tonight?</p><p class="muted">Real conspiracies, like Watergate and MKUltra, were exposed by evidence. Follow it wherever it leads.</p><p class="revote">${isAdmin ? "Host: end the game to reveal everyone’s votes." : "The host will reveal the results next."}</p></div>`;
     }
@@ -167,14 +191,14 @@ export function startGame(store, env = {}) {
       ${key ? `<button id="tallyBtn" aria-pressed="${!!game.tally}">${game.tally ? "Hide tally" : "Show tally to all"}</button>` : ""}
       <button id="notesBtn" class="ghost" aria-pressed="${showNotes}">${showNotes ? "Hide notes" : "Notes"}</button>
       <span class="spacer"></span><button class="danger" id="endBtn">End game & show results</button></div>
-      ${key && !game.tally ? `<div style="margin-top:12px">${liveTallyPlain(key)}</div>` : ""}${stageHint()}`;
+      ${s.k === "deb" ? debControls(i) : ""}${key && !game.tally ? `<div style="margin-top:12px">${liveTallyPlain(key)}</div>` : ""}${stageHint()}`;
       const nb = $("notesBox"); if (nb) nb.innerHTML = showNotes ? `<div class="notes"><b>Speaker notes</b><br>${esc(notesFor(i))}</div>` : "";
     } else if (!key) {
       d.innerHTML = `<div class="dockhead"><b>${esc(SL[i].t)}</b><span class="muted">Slide ${i + 1} of ${SL.length}</span></div><p class="muted" style="margin:0">${s.k === "ev" ? "Weigh the evidence. A re-vote is coming after the debate." : s.k === "close" ? "Votes are in. Results are coming." : "Listen in. Voting opens on each case file’s claim and debate slides."}</p>`;
     } else {
-      const mine = picksOf(uid)[key];
-      d.innerHTML = `<div class="dockhead"><b>${s.k === "claim" ? "Round 1: your gut call" : "Re-vote: after the debate"}</b><span class="muted">${mine ? "Vote saved. You can change it until the host moves on." : "Tap one"}</span></div>
-      <div class="ballot">${["b", "d", "n"].map((c) => `<button class="${c}" data-vote="${c}" aria-pressed="${mine === c}">${CH[c].label}</button>`).join("")}</div>
+      const mine = picksOf(uid)[key], ds = s.k === "deb" ? debState(i) : null, locked = !!ds && ds.phase !== "done";
+      d.innerHTML = `<div class="dockhead"><b>${s.k === "claim" ? "Round 1: your gut call" : "Re-vote: after the debate"}</b><span class="muted">${locked ? (ds.phase === "running" ? `Voting opens in <b data-clock>${fmtClock(ds.left)}</b>` : "Voting opens after the debate timer") : mine ? "Vote saved. You can change it until the host moves on." : "Tap one"}</span></div>
+      <div class="ballot">${["b", "d", "n"].map((c) => `<button class="${c}" data-vote="${c}" aria-pressed="${mine === c}" ${locked ? "disabled" : ""}>${CH[c].label}</button>`).join("")}</div>
       <p class="note" style="margin:10px 0 0">${nVoted} of ${v.length} voted</p>`;
     }
   }
@@ -250,7 +274,7 @@ export function startGame(store, env = {}) {
     const t = e.target.closest("button"); if (!t) return;
     if (t.dataset.av) { draft.avatar = t.dataset.av; refreshJoin(); return; }
     if (t.dataset.col) { draft.color = t.dataset.col; refreshJoin(); return; }
-    if (t.dataset.vote) { const key = voteKey(SL[game.slide || 0]); if (key && !isAdmin && game.status === "live") castVote(key, t.dataset.vote); return; }
+    if (t.dataset.vote) { const key = voteKey(SL[game.slide || 0]); if (key && !isAdmin && game.status === "live" && canVoteAt(game.slide || 0)) castVote(key, t.dataset.vote); return; }
     if (t.dataset.jump && isAdmin) { go(+t.dataset.jump); return; }
     if (t.dataset.kick && isAdmin) { const id = t.dataset.kick, p = players[id]; confirmBox("Remove player?", `${esc(p && p.nick)} will go back to the join screen.`, "Remove", () => safe(() => store.deletePlayer(id))); return; }
     switch (t.id) {
@@ -258,6 +282,8 @@ export function startGame(store, env = {}) {
       case "startBtn": go(0); break;
       case "prevBtn": go((game.slide || 0) - 1); break;
       case "nextBtn": go((game.slide || 0) + 1); break;
+      case "debStart": { const i = game.slide || 0; const m = Math.max(1, Math.min(60, Math.round(+debMins) || 3)); debMins = m; setGame({ timers: { ...(game.timers || {}), [i]: { endsAt: Date.now() + m * 60000, dur: m * 60000 } } }); break; }
+      case "debOpen": { const i = game.slide || 0; setGame({ timers: { ...(game.timers || {}), [i]: { open: true } } }); break; }
       case "tallyBtn": setGame({ tally: !game.tally }); break;
       case "notesBtn": showNotes = !showNotes; renderDock(); break;
       case "slideToggle": showSlide = !showSlide; document.body.classList.toggle("showslide", showSlide); renderNow(); renderStage(true); break;
@@ -270,6 +296,7 @@ export function startGame(store, env = {}) {
   });
   document.addEventListener("change", (e) => { if (e.target.id === "jump" && isAdmin) go(+e.target.value); });
   document.addEventListener("input", (e) => {
+    if (e.target.id === "debMins") { debMins = e.target.value; return; }
     if (e.target.id === "nick") { draft.nick = e.target.value; $("pvName").textContent = draft.nick.trim() || "Your nickname"; $("nickErr").textContent = ""; }
   });
   document.addEventListener("submit", (e) => {
@@ -303,6 +330,17 @@ export function startGame(store, env = {}) {
     if (wasAdmin !== isAdmin && view !== "join") view = "";
     render();
   });
+  // Debate countdown: tick the clocks, and re-render when the timer starts, ends or is reset.
+  let lastTick = "";
+  setInterval(() => {
+    if (view !== "live" || !game) { lastTick = ""; return; }
+    const i = game.slide || 0;
+    if (SL[i].k !== "deb") { lastTick = ""; return; }
+    const ds = debState(i), t = game.timers && game.timers[i];
+    const sig = [game.gameId, i, ds.phase, t && t.endsAt].join("|");
+    if (sig !== lastTick) { lastTick = sig; render(); return; }
+    if (ds.phase === "running") document.querySelectorAll("[data-clock]").forEach((el) => { el.textContent = fmtClock(ds.left); });
+  }, 250);
   app.innerHTML = "";
   render();
 }
