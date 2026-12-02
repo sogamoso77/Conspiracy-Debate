@@ -15,7 +15,7 @@ CASES.forEach((c, i) => {
 SL.push({ k: "close", t: "Case closed?" });
 const voteKey = (s) => (s.k === "claim" ? s.c + "a" : s.k === "deb" ? s.c + "b" : null);
 const claimIdx = (i) => 4 + i * 3;
-export const newGameState = () => ({ gameId: "g" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), status: "lobby", slide: 0, maxSlide: 0, tally: false, ended: null, timers: {}, claimSecs: 180 });
+export const newGameState = () => ({ gameId: "g" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), status: "lobby", slide: 0, maxSlide: 0, tally: false, ended: null, timers: {}, claimSecs: 15 });
 
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
 const $ = (id) => document.getElementById(id);
@@ -60,7 +60,7 @@ export function startGame(store, env = {}) {
   const fmtClock = (ms) => { const s = Math.ceil(ms / 1000); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
   // Round 1 (claim slides): voting is open while the lock-in countdown runs, then locks. claimSecs is a global host setting (0 = no timer).
   const secsLabel = (s) => (s ? (s < 60 ? s + " seconds" : s / 60 + " minutes") : "No timer");
-  const claimSecs = () => (game && game.claimSecs != null ? +game.claimSecs : 180);
+  const claimSecs = () => (game && game.claimSecs != null ? +game.claimSecs : 15);
   const canVoteAt = (i) => (SL[i].k === "deb" ? debState(i).phase === "done" : SL[i].k === "claim" ? debState(i).phase !== "done" : true);
   const claimBlock = (i) => {
     const ds = debState(i);
@@ -72,7 +72,7 @@ export function startGame(store, env = {}) {
     const ds = debState(i), secs = claimSecs();
     return `<div class="console" style="margin-top:12px"><span class="note">Round 1 lock-in timer: ${secs > 0 ? secsLabel(secs) : "no timer"}</span>${secs > 0 || ds.phase !== "none" ? `<button id="claimStart">${ds.phase === "none" ? "Start timer" : "Restart timer"}</button>` : ""}${ds.phase === "running" ? `<span class="debclock sm" data-clock>${fmtClock(ds.left)}</span><button id="claimLock">Lock votes now</button>` : ds.phase === "done" ? `<span class="note">Votes locked</span>` : ""}</div>`;
   };
-  const claimSetting = () => `<div class="console" style="margin-top:12px"><label class="f" for="claimSecs" style="margin:0">Round 1 lock-in timer (all case files)</label><select id="claimSecs">${[0, 30, 180, 300, 600].map((s) => `<option value="${s}" ${claimSecs() === s ? "selected" : ""}>${secsLabel(s)}</option>`).join("")}</select></div>`;
+  const claimSetting = () => `<div class="console" style="margin-top:12px"><label class="f" for="claimSecs" style="margin:0">Round 1 lock-in timer (all case files)</label><select id="claimSecs">${[0, 15, 30, 60].map((s) => `<option value="${s}" ${claimSecs() === s ? "selected" : ""}>${secsLabel(s)}</option>`).join("")}</select></div>`;
   const debBlock = (i, showT, key) => {
     const ds = debState(i);
     if (ds.phase === "running") return `<div class="debtimer"><span class="debclock" data-clock>${fmtClock(ds.left)}</span><span>Debate time left. Voting opens when it hits zero.</span></div>${showT ? liveTally(key) : ""}`;
@@ -303,7 +303,7 @@ export function startGame(store, env = {}) {
       case "prevBtn": go((game.slide || 0) - 1); break;
       case "nextBtn": go((game.slide || 0) + 1); break;
       case "debStart": { const i = game.slide || 0; const m = Math.max(1, Math.min(60, Math.round(+debMins) || 3)); debMins = m; setGame({ timers: { ...(game.timers || {}), [i]: { endsAt: Date.now() + m * 60000, dur: m * 60000 } } }); break; }
-      case "claimStart": { const i = game.slide || 0; const secs = claimSecs() || 180; setGame({ timers: { ...(game.timers || {}), [i]: { endsAt: Date.now() + secs * 1000, dur: secs * 1000 } } }); break; }
+      case "claimStart": { const i = game.slide || 0; const secs = claimSecs() || 15; setGame({ timers: { ...(game.timers || {}), [i]: { endsAt: Date.now() + secs * 1000, dur: secs * 1000 } } }); break; }
       case "claimLock": { const i = game.slide || 0; setGame({ timers: { ...(game.timers || {}), [i]: { endsAt: Date.now() } } }); break; }
       case "debOpen": { const i = game.slide || 0; setGame({ timers: { ...(game.timers || {}), [i]: { open: true } } }); break; }
       case "tallyBtn": setGame({ tally: !game.tally }); break;
