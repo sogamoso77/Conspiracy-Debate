@@ -186,7 +186,7 @@ export function startGame(store, env = {}) {
     const st = $("stage"); if (!st) return;
     st.classList.toggle("flow", st.clientWidth > 0 && st.clientWidth < 640);
     const i = game.slide || 0;
-    const key = i + "|" + (game.tally ? 1 : 0) + "|" + (game.tally ? JSON.stringify(tally(voteKey(SL[i]) || "")) : "") + "|" + isAdmin;
+    const key = i + "|" + (game.tally ? 1 : 0) + "|" + (game.tally ? JSON.stringify(tally(voteKey(SL[i]) || "")) : "") + "|" + isAdmin + "|" + (game.timers && game.timers[i] ? debState(i).phase + ":" + (game.timers[i].endsAt || "open") : "");
     if (!force && st.dataset.k === key) return;
     st.dataset.k = key;
     if (stageIdx === i && st.firstElementChild) st.firstElementChild.innerHTML = slideHTML(i);
@@ -363,7 +363,13 @@ export function startGame(store, env = {}) {
     if (SL[i].k !== "deb" && SL[i].k !== "claim") { lastTick = ""; return; }
     const ds = debState(i), t = game.timers && game.timers[i];
     const sig = [game.gameId, i, ds.phase, t && t.endsAt].join("|");
-    if (sig !== lastTick) { lastTick = sig; render(); return; }
+    if (sig !== lastTick) {
+      // Round 1 ran out while the host was watching: move everyone on to the evidence slide.
+      const wasRunning = lastTick === [game.gameId, i, "running", t && t.endsAt].join("|");
+      lastTick = sig; render();
+      if (wasRunning && ds.phase === "done" && SL[i].k === "claim" && isAdmin && game.status === "live" && (game.slide || 0) === i) { toast("Time’s up. Moving to the evidence."); go(i + 1); }
+      return;
+    }
     if (ds.phase === "running") document.querySelectorAll("[data-clock]").forEach((el) => { el.textContent = fmtClock(ds.left); });
   }, 250);
   app.innerHTML = "";
