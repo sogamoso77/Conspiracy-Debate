@@ -374,14 +374,15 @@ export function startGame(store, env = {}) {
       // Round 1 ran out while the host was watching: move everyone on to the evidence slide.
       const wasRunning = lastTick === [game.gameId, i, "running", t && t.endsAt].join("|");
       lastTick = sig; lastSec = -1; render();
+      if (wasRunning && ds.phase === "done") music.tick(0);
       if (wasRunning && ds.phase === "done" && SL[i].k === "claim" && isAdmin && game.status === "live" && (game.slide || 0) === i) { toast("Time’s up. Moving to the evidence."); go(i + 1); }
       return;
     }
     if (ds.phase === "running") {
       document.querySelectorAll("[data-clock]").forEach((el) => { el.textContent = fmtClock(ds.left); });
-      // Debate countdown: tick out loud for the last 10 seconds.
+      // Round 1 and debate countdowns: tick out loud for the last 10 seconds (stops by itself when the slide changes).
       const sec = Math.ceil(ds.left / 1000);
-      if (SL[i].k === "deb" && sec <= 10 && sec !== lastSec) { lastSec = sec; music.tick(sec); }
+      if (sec <= 10 && sec !== lastSec) { lastSec = sec; music.tick(sec); }
     }
   }, 250);
   app.innerHTML = "";
