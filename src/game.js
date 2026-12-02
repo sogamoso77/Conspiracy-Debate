@@ -59,6 +59,7 @@ export function startGame(store, env = {}) {
   };
   const fmtClock = (ms) => { const s = Math.ceil(ms / 1000); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
   // Round 1 (claim slides): voting is open while the lock-in countdown runs, then locks. claimSecs is a global host setting (0 = no timer).
+  const secsLabel = (s) => (s ? (s < 60 ? s + " seconds" : s / 60 + " minutes") : "No timer");
   const claimSecs = () => (game && game.claimSecs != null ? +game.claimSecs : 180);
   const canVoteAt = (i) => (SL[i].k === "deb" ? debState(i).phase === "done" : SL[i].k === "claim" ? debState(i).phase !== "done" : true);
   const claimBlock = (i) => {
@@ -69,9 +70,9 @@ export function startGame(store, env = {}) {
   };
   const claimControls = (i) => {
     const ds = debState(i), secs = claimSecs();
-    return `<div class="console" style="margin-top:12px"><span class="note">Round 1 lock-in timer: ${secs > 0 ? secs / 60 + " minutes" : "no timer"}</span>${secs > 0 || ds.phase !== "none" ? `<button id="claimStart">${ds.phase === "none" ? "Start timer" : "Restart timer"}</button>` : ""}${ds.phase === "running" ? `<span class="debclock sm" data-clock>${fmtClock(ds.left)}</span><button id="claimLock">Lock votes now</button>` : ds.phase === "done" ? `<span class="note">Votes locked</span>` : ""}</div>`;
+    return `<div class="console" style="margin-top:12px"><span class="note">Round 1 lock-in timer: ${secs > 0 ? secsLabel(secs) : "no timer"}</span>${secs > 0 || ds.phase !== "none" ? `<button id="claimStart">${ds.phase === "none" ? "Start timer" : "Restart timer"}</button>` : ""}${ds.phase === "running" ? `<span class="debclock sm" data-clock>${fmtClock(ds.left)}</span><button id="claimLock">Lock votes now</button>` : ds.phase === "done" ? `<span class="note">Votes locked</span>` : ""}</div>`;
   };
-  const claimSetting = () => `<div class="console" style="margin-top:12px"><label class="f" for="claimSecs" style="margin:0">Round 1 lock-in timer (all case files)</label><select id="claimSecs">${[0, 180, 300, 600].map((s) => `<option value="${s}" ${claimSecs() === s ? "selected" : ""}>${s ? s / 60 + " minutes" : "No timer"}</option>`).join("")}</select></div>`;
+  const claimSetting = () => `<div class="console" style="margin-top:12px"><label class="f" for="claimSecs" style="margin:0">Round 1 lock-in timer (all case files)</label><select id="claimSecs">${[0, 30, 180, 300, 600].map((s) => `<option value="${s}" ${claimSecs() === s ? "selected" : ""}>${secsLabel(s)}</option>`).join("")}</select></div>`;
   const debBlock = (i, showT, key) => {
     const ds = debState(i);
     if (ds.phase === "running") return `<div class="debtimer"><span class="debclock" data-clock>${fmtClock(ds.left)}</span><span>Debate time left. Voting opens when it hits zero.</span></div>${showT ? liveTally(key) : ""}`;
