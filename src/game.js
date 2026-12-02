@@ -15,7 +15,7 @@ CASES.forEach((c, i) => {
 SL.push({ k: "close", t: "Case closed?" });
 const voteKey = (s) => (s.k === "claim" ? s.c + "a" : s.k === "deb" ? s.c + "b" : null);
 const claimIdx = (i) => 4 + i * 3;
-export const newGameState = () => ({ gameId: "g" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), status: "lobby", slide: 0, maxSlide: 0, tally: false, ended: null, timers: {} });
+export const newGameState = () => ({ gameId: "g" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), status: "lobby", slide: 0, maxSlide: 0, tally: false, ended: null, timers: {}, claimSecs: 60 });
 
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
 const $ = (id) => document.getElementById(id);
@@ -58,7 +58,20 @@ export function startGame(store, env = {}) {
     return left > 0 ? { phase: "running", left } : { phase: "done", left: 0 };
   };
   const fmtClock = (ms) => { const s = Math.ceil(ms / 1000); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
-  const canVoteAt = (i) => SL[i].k !== "deb" || debState(i).phase === "done";
+  // Round 1 (claim slides): voting is open while the lock-in countdown runs, then locks. claimSecs is a global host setting (0 = no timer).
+  const claimSecs = () => (game && game.claimSecs != null ? +game.claimSecs : 60);
+  const canVoteAt = (i) => (SL[i].k === "deb" ? debState(i).phase === "done" : SL[i].k === "claim" ? debState(i).phase !== "done" : true);
+  const claimBlock = (i) => {
+    const ds = debState(i);
+    if (ds.phase === "running") return `<div class="debtimer"><span class="debclock" data-clock>${fmtClock(ds.left)}</span><span>Lock in your first guess before time runs out.</span></div>`;
+    if (ds.phase === "done") return `<p class="debwait">Time’s up. Votes are locked in.</p>`;
+    return "";
+  };
+  const claimControls = (i) => {
+    const ds = debState(i), secs = claimSecs();
+    return `<div class="console" style="margin-top:12px"><span class="note">Round 1 lock-in timer: ${secs > 0 ? secs + " seconds" : "off"}</span>${secs > 0 || ds.phase !== "none" ? `<button id="claimStart">${ds.phase === "none" ? "Start timer" : "Restart timer"}</button>` : ""}${ds.phase === "running" ? `<span class="debclock sm" data-clock>${fmtClock(ds.left)}</span><button id="claimLock">Lock votes now</button>` : ds.phase === "done" ? `<span class="note">Votes locked</span>` : ""}</div>`;
+  };
+  const claimSetting = () => `<div class="console" style="margin-top:12px"><label class="f" for="claimSecs" style="margin:0">Round 1 lock-in timer (all case files)</label><select id="claimSecs">${[0, 30, 45, 60, 90, 120, 180].map((s) => `<option value="${s}" ${claimSecs() === s ? "selected" : ""}>${s ? s + " seconds" : "Off (no timer)"}</option>`).join("")}</select></div>`;
   const debBlock = (i, showT, key) => {
     const ds = debState(i);
     if (ds.phase === "running") return `<div class="debtimer"><span class="debclock" data-clock>${fmtClock(ds.left)}</span><span>Debate time left. Voting opens when it hits zero.</span></div>${showT ? liveTally(key) : ""}`;
@@ -83,7 +96,13 @@ export function startGame(store, env = {}) {
     votes = { ...votes, [uid]: { gameId: gid(), picks } }; render();
     safe(() => store.setVote(uid, { gameId: gid(), picks, at: Date.now() }));
   }
-  const go = (i) => { i = Math.max(0, Math.min(SL.length - 1, i)); setGame({ slide: i, maxSlide: Math.max(game.maxSlide || 0, i), tally: false, status: "live" }); };
+  const go = (i) => {
+    i = Math.max(0, Math.min(SL.length - 1, i));
+    const patch = { slide: i, maxSlide: Math.max(game.maxSlide || 0, i), tally: false, status: "live" };
+    const secs = claimSecs();
+    if (SL[i].k === "claim" && secs > 0 && !(game.timers && game.timers[i])) patch.timers = { ...(game.timers || {}), [i]: { endsAt: Date.now() + secs * 1000, dur: secs * 1000 } };
+    setGame(patch);
+  };
 
   /* ---------- slides ---------- */
   function liveTally(key) {
@@ -115,7 +134,7 @@ export function startGame(store, env = {}) {
         <div class="box"><h3>Tuskegee study · 1932–72</h3><p class="muted">U.S. health officials withheld syphilis treatment from Black men for decades.</p></div>
         <p>What exposed them? Documents, whistleblowers and reporters: evidence.</p></div></div>`;
       case "claim": return `<div class="half" style="background-image:url(img/${IMG[s.c]}.jpg)"></div><div class="lefty"><div class="eyebrow">Case file ${esc(c.n)} · ${esc(c.year)}</div><h1 class="serif" style="font-size:max(26px,4.4cqw)">${esc(c.title)}</h1><p class="claim">${esc(c.claim)}</p>
-        <div class="eyebrow">Your take? Vote now</div>${showT ? liveTally(voteKey(s)) : `<div class="votecue"><span class="chip">Believe it</span><span class="chip">Doubt it</span><span class="chip">Not sure</span></div>`}<p class="ask">${esc(c.q)}</p></div>`;
+        <div class="eyebrow">Your take? Vote now</div>${claimBlock(i)}${showT ? liveTally(voteKey(s)) : `<div class="votecue"><span class="chip">Believe it</span><span class="chip">Doubt it</span><span class="chip">Not sure</span></div>`}<p class="ask">${esc(c.q)}</p></div>`;
       case "ev": return `<div class="bgimg dim" style="background-image:url(img/${IMG[s.c]}.jpg)"></div><div class="eyebrow">Case file ${esc(c.n)} · The evidence</div><h2 class="serif">${esc(c.evTitle)}</h2>
         <div class="cols"><div class="col"><div class="eyebrow">The “supporting evidence”</div><ul>${c.believers.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>
         <div class="col rec"><div class="eyebrow">Why it’s called a conspiracy theory</div><ul>${c.record.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div></div>
@@ -152,7 +171,7 @@ export function startGame(store, env = {}) {
     const r = roster(), v = voters();
     app.innerHTML = `<div class="live"><div><div class="stage" id="stage"><div class="sl"><div class="half" style="background-image:url(img/cover.jpg)"></div><div class="lefty"><div class="eyebrow">Lobby · ${v.length} ${v.length === 1 ? "player" : "players"} at the table</div><h1 class="serif">Top Ten Conspiracy Theories</h1><p class="claim">${isAdmin ? "When everyone has joined, open the case files." : "You’re in. The host will open the case files shortly."}</p></div></div></div>
     <div class="nowcard"><div class="eyebrow">Lobby</div><h2 class="serif">${v.length} ${v.length === 1 ? "player" : "players"} at the table</h2></div>
-    <div class="dock card">${isAdmin ? `<div class="console"><button class="pri" id="startBtn">Open the case files</button><span class="spacer"></span><span class="note">Everyone in the meeting can open True Conspiracy from the meeting’s apps.</span></div>${stageHint()}` : `<p class="muted" style="margin:0">Waiting for the host to start…</p>`}</div></div>
+    <div class="dock card">${isAdmin ? `<div class="console"><button class="pri" id="startBtn">Open the case files</button><span class="spacer"></span><span class="note">Everyone in the meeting can open True Conspiracy from the meeting’s apps.</span></div>${stageHint()}${claimSetting()}` : `<p class="muted" style="margin:0">Waiting for the host to start…</p>`}</div></div>
     <aside class="card"><div class="dockhead"><b>At the table</b><span class="muted">${r.length}</span></div><div class="roster" id="roster"></div></aside></div>`;
     renderRoster();
   }
@@ -191,13 +210,13 @@ export function startGame(store, env = {}) {
       ${key ? `<button id="tallyBtn" aria-pressed="${!!game.tally}">${game.tally ? "Hide tally" : "Show tally to all"}</button>` : ""}
       <button id="notesBtn" class="ghost" aria-pressed="${showNotes}">${showNotes ? "Hide notes" : "Notes"}</button>
       <span class="spacer"></span><button class="danger" id="endBtn">End game & show results</button></div>
-      ${s.k === "deb" ? debControls(i) : ""}${key && !game.tally ? `<div style="margin-top:12px">${liveTallyPlain(key)}</div>` : ""}${stageHint()}`;
+      ${s.k === "deb" ? debControls(i) : s.k === "claim" ? claimControls(i) : ""}${claimSetting()}${key && !game.tally ? `<div style="margin-top:12px">${liveTallyPlain(key)}</div>` : ""}${stageHint()}`;
       const nb = $("notesBox"); if (nb) nb.innerHTML = showNotes ? `<div class="notes"><b>Speaker notes</b><br>${esc(notesFor(i))}</div>` : "";
     } else if (!key) {
       d.innerHTML = `<div class="dockhead"><b>${esc(SL[i].t)}</b><span class="muted">Slide ${i + 1} of ${SL.length}</span></div><p class="muted" style="margin:0">${s.k === "ev" ? "Weigh the evidence. A re-vote is coming after the debate." : s.k === "close" ? "Votes are in. Results are coming." : "Listen in. Voting opens on each case file’s claim and debate slides."}</p>`;
     } else {
-      const mine = picksOf(uid)[key], ds = s.k === "deb" ? debState(i) : null, locked = !!ds && ds.phase !== "done";
-      d.innerHTML = `<div class="dockhead"><b>${s.k === "claim" ? "Round 1: your gut call" : "Re-vote: after the debate"}</b><span class="muted">${locked ? (ds.phase === "running" ? `Voting opens in <b data-clock>${fmtClock(ds.left)}</b>` : "Voting opens after the debate timer") : mine ? "Vote saved. You can change it until the host moves on." : "Tap one"}</span></div>
+      const mine = picksOf(uid)[key], ds = debState(i), locked = !canVoteAt(i);
+      d.innerHTML = `<div class="dockhead"><b>${s.k === "claim" ? "Round 1: your gut call" : "Re-vote: after the debate"}</b><span class="muted">${s.k === "claim" ? (ds.phase === "running" ? `Lock in your guess: <b data-clock>${fmtClock(ds.left)}</b>` : ds.phase === "done" ? (mine ? "Time’s up. Your vote is locked in." : "Time’s up. Voting is locked.") : mine ? "Vote saved. You can change it until time runs out." : "Tap one") : locked ? (ds.phase === "running" ? `Voting opens in <b data-clock>${fmtClock(ds.left)}</b>` : "Voting opens after the debate timer") : mine ? "Vote saved. You can change it until the host moves on." : "Tap one"}</span></div>
       <div class="ballot">${["b", "d", "n"].map((c) => `<button class="${c}" data-vote="${c}" aria-pressed="${mine === c}" ${locked ? "disabled" : ""}>${CH[c].label}</button>`).join("")}</div>
       <p class="note" style="margin:10px 0 0">${nVoted} of ${v.length} voted</p>`;
     }
@@ -283,6 +302,8 @@ export function startGame(store, env = {}) {
       case "prevBtn": go((game.slide || 0) - 1); break;
       case "nextBtn": go((game.slide || 0) + 1); break;
       case "debStart": { const i = game.slide || 0; const m = Math.max(1, Math.min(60, Math.round(+debMins) || 3)); debMins = m; setGame({ timers: { ...(game.timers || {}), [i]: { endsAt: Date.now() + m * 60000, dur: m * 60000 } } }); break; }
+      case "claimStart": { const i = game.slide || 0; const secs = claimSecs() || 60; setGame({ timers: { ...(game.timers || {}), [i]: { endsAt: Date.now() + secs * 1000, dur: secs * 1000 } } }); break; }
+      case "claimLock": { const i = game.slide || 0; setGame({ timers: { ...(game.timers || {}), [i]: { endsAt: Date.now() } } }); break; }
       case "debOpen": { const i = game.slide || 0; setGame({ timers: { ...(game.timers || {}), [i]: { open: true } } }); break; }
       case "tallyBtn": setGame({ tally: !game.tally }); break;
       case "notesBtn": showNotes = !showNotes; renderDock(); break;
@@ -294,7 +315,10 @@ export function startGame(store, env = {}) {
       case "cancelEdit": editingProfile = false; view = ""; render(); break;
     }
   });
-  document.addEventListener("change", (e) => { if (e.target.id === "jump" && isAdmin) go(+e.target.value); });
+  document.addEventListener("change", (e) => {
+    if (e.target.id === "jump" && isAdmin) go(+e.target.value);
+    if (e.target.id === "claimSecs" && isAdmin) setGame({ claimSecs: +e.target.value });
+  });
   document.addEventListener("input", (e) => {
     if (e.target.id === "debMins") { debMins = e.target.value; return; }
     if (e.target.id === "nick") { draft.nick = e.target.value; $("pvName").textContent = draft.nick.trim() || "Your nickname"; $("nickErr").textContent = ""; }
@@ -335,7 +359,7 @@ export function startGame(store, env = {}) {
   setInterval(() => {
     if (view !== "live" || !game) { lastTick = ""; return; }
     const i = game.slide || 0;
-    if (SL[i].k !== "deb") { lastTick = ""; return; }
+    if (SL[i].k !== "deb" && SL[i].k !== "claim") { lastTick = ""; return; }
     const ds = debState(i), t = game.timers && game.timers[i];
     const sig = [game.gameId, i, ds.phase, t && t.endsAt].join("|");
     if (sig !== lastTick) { lastTick = sig; render(); return; }
