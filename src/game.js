@@ -2,6 +2,7 @@
 //   me.id, isAdmin(), game(), players(), votes(), onChange(fn),
 //   setGame(obj), setPlayer(id, doc), deletePlayer(id), setVote(id, doc)
 import { DECK } from "./deck.js";
+import { music } from "./music.js";
 
 const CASES = DECK.cases;
 const IMG = ["c01", "c02", "c03", "c04", "c05", "c06", "c07", "c08", "c09", "c10"];
@@ -172,7 +173,7 @@ export function startGame(store, env = {}) {
     const r = roster(), v = voters();
     app.innerHTML = `<div class="live"><div><div class="stage" id="stage"><div class="sl"><div class="half" style="background-image:url(img/cover.jpg)"></div><div class="lefty"><div class="eyebrow">Lobby · ${v.length} ${v.length === 1 ? "player" : "players"} at the table</div><h1 class="serif">Top Ten Conspiracy Theories</h1><p class="claim">${isAdmin ? "When everyone has joined, open the case files." : "You’re in. The host will open the case files shortly."}</p></div></div></div>
     <div class="nowcard"><div class="eyebrow">Lobby</div><h2 class="serif">${v.length} ${v.length === 1 ? "player" : "players"} at the table</h2></div>
-    <div class="dock card">${isAdmin ? `<div class="console"><button class="pri" id="startBtn">Open the case files</button><span class="spacer"></span><span class="note">Everyone in the meeting can open True Conspiracy from the meeting’s apps.</span></div>${stageHint()}${claimSetting()}` : `<p class="muted" style="margin:0">Waiting for the host to start…</p>`}</div></div>
+    <div class="dock card">${isAdmin ? `<div class="console"><button class="pri" id="startBtn">Open the case files</button><button class="ghost" id="musicBtn">${music.isMuted() ? "🔇 Music off" : "🔊 Music on"}</button><span class="spacer"></span><span class="note">Everyone in the meeting can open True Conspiracy from the meeting’s apps.</span></div>${stageHint()}${claimSetting()}` : `<div class="console"><p class="muted" style="margin:0">Waiting for the host to start…</p><span class="spacer"></span><button class="ghost" id="musicBtn">${music.isMuted() ? "🔇 Music off" : "🔊 Music on"}</button></div>`}</div></div>
     <aside class="card"><div class="dockhead"><b>At the table</b><span class="muted">${r.length}</span></div><div class="roster" id="roster"></div></aside></div>`;
     renderRoster();
   }
@@ -282,6 +283,7 @@ export function startGame(store, env = {}) {
     }
     const needJoin = !me() || editingProfile;
     const want = needJoin ? "join" : game.status === "results" ? "results" : game.status === "live" ? "live" : "lobby";
+    music.sync(want === "lobby");
     if (want === "join") { if (view !== "join") { view = "join"; joinView(); } return; }
     if (want !== view) { view = want; ({ lobby: lobbyView, live: liveView, results: resultsView })[want](); }
     else if (want === "lobby") lobbyView();
@@ -290,6 +292,7 @@ export function startGame(store, env = {}) {
   }
 
   /* ---------- events ---------- */
+  document.addEventListener("pointerdown", () => music.unlock());
   document.addEventListener("click", (e) => {
     const t = e.target.closest("button"); if (!t) return;
     if (t.dataset.av) { draft.avatar = t.dataset.av; refreshJoin(); return; }
@@ -300,6 +303,7 @@ export function startGame(store, env = {}) {
     switch (t.id) {
       case "setupBtn": setGame(newGameState()); break;
       case "startBtn": go(0); break;
+      case "musicBtn": { const m = music.toggle(); t.textContent = m ? "🔇 Music off" : "🔊 Music on"; break; }
       case "prevBtn": go((game.slide || 0) - 1); break;
       case "nextBtn": go((game.slide || 0) + 1); break;
       case "debStart": { const i = game.slide || 0; const m = Math.max(1, Math.min(60, Math.round(+debMins) || 3)); debMins = m; setGame({ timers: { ...(game.timers || {}), [i]: { endsAt: Date.now() + m * 60000, dur: m * 60000 } } }); break; }
